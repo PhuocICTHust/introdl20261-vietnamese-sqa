@@ -4,6 +4,7 @@
 
 An end-to-end deep learning system for **No-Reference Vietnamese Speech Quality Assessment (MOS Regression)** and **20 ms Temporal Fault Localization** (`noise`, `distortion`, `unnatural_pause`), complete with an **Interactive Web Demo**, **Gradio App**, and **Docker Containerization**.
 
+- **Award**: **Third Place (`Third Rank`) — VLSP 2026 Speech Quality Assessment Shared Task** *(12th International Workshop on VLSP, Ho Chi Minh City)*
 - **Live Interactive Web Demo (Hugging Face Space)**: https://huggingface.co/spaces/PhuocICT/vietnamese-sqa-dl20261
 - **Trained PyTorch Model Checkpoints (`.pt`)**: https://huggingface.co/PhuocICT/vietnamese-sqa-dl20261-checkpoints
 
