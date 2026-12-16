@@ -1,6 +1,6 @@
 """Interactive Gradio Demo for Vietnamese Speech Quality Assessment & Temporal Fault Localization.
 
-Course: Introduction to Deep Learning (20261) - SoICT, HUST
+Course: IT3320E - Introduction to Deep Learning (20261) - SoICT, HUST
 Run locally:
     pip install gradio
     python app_gradio.py
@@ -527,10 +527,10 @@ def build_gradio_interface():
             if p.exists():
                 sample_files.append(str(p))
 
-    with gr.Blocks(title="Vietnamese SQA & Fault Localization — DL 20261") as demo:
+    with gr.Blocks(title="Vietnamese SQA & Fault Localization — IT3320E (DL 20261)") as demo:
         gr.Markdown(
             "# Vietnamese Speech Quality Assessment & 20 ms Temporal Fault Localization\n"
-            "**Capstone Project — Introduction to Deep Learning (20261), SoICT, HUST**  \n"
+            "**Capstone Project — IT3320E: Introduction to Deep Learning (20261), SoICT, HUST**  \n"
             "Compare **Cross-Backbone Dual Conformer (`WavLM-Large + XLS-R-300M`)**, **Conformer Peak**, "
             "**Multi-Scale Conformer-Pro**, and **Decoupled Tri-Branch** decoders alongside **LoRA WavLM + BiLSTM-ASP MOS Regression**."
         )

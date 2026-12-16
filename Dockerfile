@@ -1,5 +1,5 @@
 # Reproducible Docker Image for Vietnamese Speech Quality Assessment & Fault Localization
-# Course: Introduction to Deep Learning (20261) - SoICT, HUST
+# Course: IT3320E - Introduction to Deep Learning (20261) - SoICT, HUST
 FROM python:3.11-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \

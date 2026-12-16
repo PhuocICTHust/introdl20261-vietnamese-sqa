@@ -1,6 +1,6 @@
 # Deep Learning Framework for Vietnamese Speech Quality Assessment and Temporal Fault Localization
 
-**Capstone Project Repository — Introduction to Deep Learning (20261), SoICT, Hanoi University of Science and Technology (HUST)**
+**Capstone Project Repository — IT3320E: Introduction to Deep Learning (20261), SoICT, Hanoi University of Science and Technology (HUST)**
 
 An end-to-end deep learning system for **No-Reference Vietnamese Speech Quality Assessment (MOS Regression)** and **20 ms Temporal Fault Localization** (`noise`, `distortion`, `unnatural_pause`), complete with an **Interactive Web Demo**, **Gradio App**, and **Docker Containerization**.
 
