@@ -14,6 +14,7 @@ import json
 import os
 import sys
 import tempfile
+import threading
 import zipfile
 from math import gcd
 from pathlib import Path
@@ -58,6 +59,7 @@ ARCH_CHOICES = [
 ]
 
 _NEURAL_CACHE: dict[str, Any] = {"loaded": False, "available": False}
+_NEURAL_LOCK = threading.Lock()
 
 
 def load_mono_16k(audio_path: str | Path, target_sr: int = 16000) -> tuple[np.ndarray, float]:
@@ -87,7 +89,16 @@ def _safe_torch_load(ckpt_path: Path):
 def _try_load_neural_engine() -> dict[str, Any]:
     if _NEURAL_CACHE["loaded"]:
         return _NEURAL_CACHE
-    _NEURAL_CACHE["loaded"] = True
+    with _NEURAL_LOCK:
+        if _NEURAL_CACHE["loaded"]:
+            return _NEURAL_CACHE
+        try:
+            return _load_neural_engine_locked()
+        finally:
+            _NEURAL_CACHE["loaded"] = True
+
+
+def _load_neural_engine_locked() -> dict[str, Any]:
     try:
         import torch
         from transformers import AutoModel, WavLMModel
@@ -559,9 +570,10 @@ def build_gradio_interface():
 
 
 if __name__ == "__main__":
-    print("Pre-loading neural backbones & checkpoints...")
-    _try_load_neural_engine()
+    print("Starting background pre-load of neural backbones & checkpoints...")
+    threading.Thread(target=_try_load_neural_engine, daemon=True).start()
     app = build_gradio_interface()
-    host = os.environ.get("GRADIO_SERVER_NAME", "127.0.0.1")
+    default_host = "0.0.0.0" if "SPACE_ID" in os.environ else "127.0.0.1"
+    host = os.environ.get("GRADIO_SERVER_NAME", default_host)
     port = int(os.environ.get("GRADIO_SERVER_PORT", "7860"))
     app.launch(server_name=host, server_port=port)

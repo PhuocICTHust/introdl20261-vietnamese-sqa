@@ -2,7 +2,10 @@
 
 **Capstone Project Repository — Introduction to Deep Learning (20261), SoICT, Hanoi University of Science and Technology (HUST)**
 
-An end-to-end deep learning system for **No-Reference Vietnamese Speech Quality Assessment (MOS Regression)** and **20 ms Temporal Fault Localization** (`noise`, `distortion`, `unnatural_pause`), complete with an **Interactive Gradio Web Demo** and **Docker Containerization**.
+An end-to-end deep learning system for **No-Reference Vietnamese Speech Quality Assessment (MOS Regression)** and **20 ms Temporal Fault Localization** (`noise`, `distortion`, `unnatural_pause`), complete with an **Interactive Web Demo**, **Gradio App**, and **Docker Containerization**.
+
+- **Live Interactive Web Demo (Hugging Face Space)**: https://huggingface.co/spaces/PhuocICT/vietnamese-sqa-dl20261
+- **Trained PyTorch Model Checkpoints (`.pt`)**: https://huggingface.co/PhuocICT/vietnamese-sqa-dl20261-checkpoints
 
 ---
 
