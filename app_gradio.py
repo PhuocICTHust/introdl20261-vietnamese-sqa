@@ -142,10 +142,16 @@ def _try_load_neural_engine() -> dict[str, Any]:
             m_dec = DecoupledFaultHead(1024, 128).eval().to(device)
             m_dec.load_state_dict(_safe_torch_load(dec_ckpt))
 
-        wavlm_bb = WavLMModel.from_pretrained("microsoft/wavlm-large", local_files_only=True).eval().to(device)
+        def _load_backbone(cls, model_id: str):
+            try:
+                return cls.from_pretrained(model_id, local_files_only=True).eval().to(device)
+            except Exception:
+                return cls.from_pretrained(model_id).eval().to(device)
+
+        wavlm_bb = _load_backbone(WavLMModel, "microsoft/wavlm-large")
         for p in wavlm_bb.parameters():
             p.requires_grad = False
-        xlsr_bb = AutoModel.from_pretrained("facebook/wav2vec2-xls-r-300m", local_files_only=True).eval().to(device)
+        xlsr_bb = _load_backbone(AutoModel, "facebook/wav2vec2-xls-r-300m")
         for p in xlsr_bb.parameters():
             p.requires_grad = False
 
