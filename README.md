@@ -11,10 +11,10 @@ An end-to-end deep learning system for **No-Reference Vietnamese Speech Quality 
 | Member | Student ID | Core Deep Learning & Engineering Ownership |
 | :--- | :---: | :--- |
 | **Phạm Đức Phước** *(Leader)* | `20235988` | Cross-Backbone Dual-Stream architecture; 2048-d `DualBackboneConformer` & 25-epoch `Conformer Peak` training (Run 4 top ensemble); system integration. |
-| **Nguyễn Tiến Đạt** | `2023XXXX` | Clean Vietnamese speech curation (`VIVOS`, `Common Voice 27.0`, neural TTS + `DNSMOS P.835`); 2,000-clip degradation engine & `WavLM`/`XLS-R` feature caching. |
-| **Lê Hoàng Kiên** | `2023XXXX` | `Dilated TCN + BiLSTM` (`FaultFrameHead`) baseline training; `QualiSpeech` prior audit; 125-clip speaker-disjoint Vietnamese validation benchmark & 20 ms evaluator. |
-| **Nguyễn Trần Minh Nhật** | `2023XXXX` | Multi-Scale `Conformer-Pro` ($k \in \{5,15,31\}$ + Boundary BCE) & `Decoupled Tri-Branch` decoders with `Focal + Soft-IoU + Presence` loss; ablations & Two-Tier Hysteresis tuning. |
-| **Nguyễn Huy Diễn** | `2023XXXX` | Multi-backbone `BiLSTM + ASP` MOS models (`XLS-R-300M`, `HuBERT-Large`, Frozen `WavLM`) + `SLSQP` blending; ASR error diagnostics & Gradio demo (`app_gradio.py`). |
+| **Nguyễn Tiến Đạt** | `20239715` | Clean Vietnamese speech curation (`VIVOS`, `Common Voice 27.0`, neural TTS + `DNSMOS P.835`); 2,000-clip degradation engine & `WavLM`/`XLS-R` feature caching. |
+| **Lê Hoàng Kiên** | `20235958` | `Dilated TCN + BiLSTM` (`FaultFrameHead`) baseline training; `QualiSpeech` prior audit; 125-clip speaker-disjoint Vietnamese validation benchmark & 20 ms evaluator. |
+| **Nguyễn Trần Minh Nhật** | `20235986` | Multi-Scale `Conformer-Pro` ($k \in \{5,15,31\}$ + Boundary BCE) & `Decoupled Tri-Branch` decoders with `Focal + Soft-IoU + Presence` loss; ablations & Two-Tier Hysteresis tuning. |
+| **Nguyễn Huy Diễn** | `20235910` | Multi-backbone `BiLSTM + ASP` MOS models (`XLS-R-300M`, `HuBERT-Large`, Frozen `WavLM`) + `SLSQP` blending; ASR error diagnostics & Gradio demo (`app_gradio.py`). |
 | **Nguyễn Đức Thắng** | `20235998` | Transformer `LoRA` ($r=16, \alpha=32$) Q/V injection & `WavLM-Large LoRA` MOS fine-tuning; multi-task ASR-entropy diagnostics; `Dockerfile`, `docker-compose.yml` & 142 `pytest` tests. |
 
 ---

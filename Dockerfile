@@ -5,6 +5,7 @@ FROM python:3.11-slim
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
+    PYTHONPATH=/app:/app/src \
     GRADIO_SERVER_NAME=0.0.0.0 \
     GRADIO_SERVER_PORT=7860
 
@@ -26,6 +27,7 @@ RUN pip install -r requirements.txt && pip install gradio pytest
 COPY src ./src
 COPY scripts ./scripts
 COPY tests ./tests
+COPY samples ./samples
 COPY app_gradio.py README.md checkpoints_manifest.json ./
 
 EXPOSE 7860

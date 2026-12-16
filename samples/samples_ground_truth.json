@@ -1,0 +1,58 @@
+[
+  {
+    "file_id": "vi_test_v1_000001.wav",
+    "quality_score": null,
+    "faults": {
+      "noise": [],
+      "distortion": [],
+      "unnatural_pause": []
+    }
+  },
+  {
+    "file_id": "vi_test_v1_000000.wav",
+    "quality_score": null,
+    "faults": {
+      "noise": [
+        [
+          0.88,
+          2.0
+        ]
+      ],
+      "distortion": [],
+      "unnatural_pause": []
+    }
+  },
+  {
+    "file_id": "vi_test_v1_000002.wav",
+    "quality_score": null,
+    "faults": {
+      "noise": [],
+      "distortion": [
+        [
+          2.25,
+          3.28
+        ]
+      ],
+      "unnatural_pause": []
+    }
+  },
+  {
+    "file_id": "vi_test_v1_000010.wav",
+    "quality_score": null,
+    "faults": {
+      "noise": [
+        [
+          2.36,
+          3.32
+        ]
+      ],
+      "distortion": [],
+      "unnatural_pause": [
+        [
+          1.23,
+          1.96
+        ]
+      ]
+    }
+  }
+]

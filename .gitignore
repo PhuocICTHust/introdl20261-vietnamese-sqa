@@ -22,6 +22,8 @@ cache/
 wavlm_cache/
 sample_audio/
 *.wav
+!samples/
+!samples/*.wav
 *.flac
 *.mp3
 *.ogg

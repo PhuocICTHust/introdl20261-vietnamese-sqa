@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+import tempfile
 import zipfile
 from math import gcd
 from pathlib import Path
@@ -63,11 +64,24 @@ def load_mono_16k(audio_path: str | Path, target_sr: int = 16000) -> tuple[np.nd
     wav, sr = sf.read(str(audio_path), dtype="float32", always_2d=False)
     if wav.ndim > 1:
         wav = np.mean(wav, axis=1)
-    duration = float(len(wav)) / float(sr)
-    if sr != target_sr:
+    wav = np.nan_to_num(wav, nan=0.0, posinf=0.0, neginf=0.0).astype(np.float32)
+    raw_duration = max(float(len(wav)) / max(float(sr), 1.0), 0.02)
+    if len(wav) > 0 and sr != target_sr:
         g = gcd(int(sr), target_sr)
         wav = resample_poly(wav, target_sr // g, int(sr) // g).astype(np.float32)
+    min_samples = int(0.25 * target_sr)
+    if len(wav) < min_samples:
+        wav = np.pad(wav, (0, min_samples - len(wav)), mode="constant").astype(np.float32)
+    duration = max(raw_duration, float(len(wav)) / float(target_sr))
     return wav.astype(np.float32), duration
+
+
+def _safe_torch_load(ckpt_path: Path):
+    import torch
+    try:
+        return torch.load(ckpt_path, map_location="cpu", weights_only=True)
+    except Exception:
+        return torch.load(ckpt_path, map_location="cpu", weights_only=False)
 
 
 def _try_load_neural_engine() -> dict[str, Any]:
@@ -92,9 +106,20 @@ def _try_load_neural_engine() -> dict[str, Any]:
         zip_ckpt = ROOT / "checkpoints_official_runs_2_to_5.zip"
 
         if (not dual_ckpt.exists() or not peak_ckpt.exists()) and zip_ckpt.exists():
-            out_dir.mkdir(parents=True, exist_ok=True)
-            with zipfile.ZipFile(zip_ckpt, "r") as zf:
-                zf.extractall(out_dir)
+            try:
+                out_dir.mkdir(parents=True, exist_ok=True)
+                target_extract = out_dir
+                with zipfile.ZipFile(zip_ckpt, "r") as zf:
+                    zf.extractall(target_extract)
+            except OSError:
+                target_extract = Path(tempfile.gettempdir()) / "sqa_fault_head_v5"
+                target_extract.mkdir(parents=True, exist_ok=True)
+                with zipfile.ZipFile(zip_ckpt, "r") as zf:
+                    zf.extractall(target_extract)
+                dual_ckpt = target_extract / "best_dual_backbone_conformer.pt"
+                peak_ckpt = target_extract / "best_conformer_25ep.pt"
+                pro_ckpt = target_extract / "best_conformer_pro.pt"
+                dec_ckpt = target_extract / "best_decoupled_fault_head.pt"
 
         if not (dual_ckpt.exists() and peak_ckpt.exists()):
             return _NEURAL_CACHE
@@ -102,20 +127,20 @@ def _try_load_neural_engine() -> dict[str, Any]:
         device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
         m_dual = DualBackboneConformerHead(2048, 256, 2).eval().to(device)
-        m_dual.load_state_dict(torch.load(dual_ckpt, map_location="cpu"))
+        m_dual.load_state_dict(_safe_torch_load(dual_ckpt))
 
         m_peak = ConformerFaultHead(1024, 256, 2).eval().to(device)
-        m_peak.load_state_dict(torch.load(peak_ckpt, map_location="cpu"))
+        m_peak.load_state_dict(_safe_torch_load(peak_ckpt))
 
         m_pro = None
         if pro_ckpt.exists():
             m_pro = ConformerProFaultHead(1024, 256, 2).eval().to(device)
-            m_pro.load_state_dict(torch.load(pro_ckpt, map_location="cpu"))
+            m_pro.load_state_dict(_safe_torch_load(pro_ckpt))
 
         m_dec = None
         if dec_ckpt.exists():
             m_dec = DecoupledFaultHead(1024, 128).eval().to(device)
-            m_dec.load_state_dict(torch.load(dec_ckpt, map_location="cpu"))
+            m_dec.load_state_dict(_safe_torch_load(dec_ckpt))
 
         wavlm_bb = WavLMModel.from_pretrained("microsoft/wavlm-large", local_files_only=True).eval().to(device)
         for p in wavlm_bb.parameters():
@@ -131,7 +156,7 @@ def _try_load_neural_engine() -> dict[str, Any]:
 
         mos_ckpt_path = ROOT / "checkpoints" / "wavlm_utmos_nisqa_lora_trainval_best.pt"
         if mos_ckpt_path.exists():
-            m_ck = torch.load(mos_ckpt_path, map_location="cpu")
+            m_ck = _safe_torch_load(mos_ckpt_path)
             r = int(m_ck.get("lora_r", 16))
             alpha = float(m_ck.get("lora_alpha", 32.0))
             attach_manual_lora(wavlm_bb, r=r, alpha=alpha)
@@ -233,13 +258,20 @@ def run_sqa_pipeline(
     tau_low_pause: float = 0.15,
     merge_gap: float = 0.04,
 ) -> tuple[str, plt.Figure, str]:
-    if not audio_path:
+    plt.close("all")
+    if not audio_path or not Path(audio_path).exists():
         fig, ax = plt.subplots(figsize=(10, 3))
         ax.text(0.5, 0.5, "Please upload, record, or click a sample 16 kHz Vietnamese speech clip (.wav)", ha="center", va="center", fontsize=12)
         ax.axis("off")
         return "### Waiting for audio input...", fig, "{}"
 
-    wav, dur = load_mono_16k(audio_path, target_sr=16000)
+    try:
+        wav, dur = load_mono_16k(audio_path, target_sr=16000)
+    except Exception as exc:
+        fig, ax = plt.subplots(figsize=(10, 3))
+        ax.text(0.5, 0.5, f"Could not decode audio file: {exc}", ha="center", va="center", fontsize=11, color="#DC2626")
+        ax.axis("off")
+        return f"### Audio Decode Error: `{exc}`", fig, "{}"
     fname = Path(audio_path).name
 
     engine = _try_load_neural_engine()
@@ -317,13 +349,19 @@ def run_sqa_pipeline(
             pass
 
     gt_entry: dict[str, Any] | None = None
-    gt_path = ROOT / "data" / "private_test_ground_truth.json"
-    if show_gt and gt_path.exists():
-        try:
-            gt_items = json.loads(gt_path.read_text(encoding="utf-8"))
-            gt_entry = next((x for x in gt_items if x["file_id"] == fname), None)
-        except Exception:
-            gt_entry = None
+    if show_gt:
+        for gt_candidate in (
+            ROOT / "data" / "private_test_ground_truth.json",
+            ROOT / "samples" / "samples_ground_truth.json",
+        ):
+            if gt_candidate.exists():
+                try:
+                    gt_items = json.loads(gt_candidate.read_text(encoding="utf-8"))
+                    gt_entry = next((x for x in gt_items if x["file_id"] == fname), None)
+                    if gt_entry is not None:
+                        break
+                except Exception:
+                    gt_entry = None
 
     cfgs = {
         "noise": PostProcessConfig(
@@ -352,7 +390,8 @@ def run_sqa_pipeline(
     faults: dict[str, list[list[float]]] = {}
     for idx, ft in enumerate(FAULT_TYPES):
         ivs, _, _, _ = predict_fault_type(probs[:, idx], MODEL_GRID, dur, cfgs[ft])
-        faults[ft] = serialize_intervals(ivs, round_digits=2, duration=dur)
+        raw_ivs = serialize_intervals(ivs, round_digits=2, duration=dur)
+        faults[ft] = [[round(float(s), 2), round(float(e), 2)] for s, e in raw_ivs]
 
     if mos_score >= 3.9:
         tier = "Good / Clean Speech"
@@ -366,8 +405,8 @@ def run_sqa_pipeline(
     mos_detail = f"**{mos_score:.4f} / 5.00** ({tier})"
     if tri_mos is not None and lora_mos is not None:
         mos_detail += f" — *SLSQP Tri-Ensemble: `{tri_mos:.4f}` | Live WavLM-LoRA ASP: `{lora_mos:.4f}`*"
-    if gt_entry is not None:
-        mos_detail += f" | **Ground-Truth MOS: `{gt_entry['quality_score']:.3f}`**"
+    if gt_entry is not None and gt_entry.get("quality_score") is not None:
+        mos_detail += f" | **Ground-Truth MOS: `{float(gt_entry['quality_score']):.3f}`**"
 
     summary_md = (
         f"### Utterance Perceptual Quality (MOS): {mos_detail}\n"
@@ -390,8 +429,8 @@ def run_sqa_pipeline(
     axes[0].plot(t_wav, wav, color="#334155", linewidth=0.55)
     axes[0].set_ylabel("Amplitude")
     title_str = f"Waveform & Localized Fault Intervals — {fname} (Pred MOS = {mos_score:.2f}"
-    if gt_entry is not None:
-        title_str += f", GT MOS = {gt_entry['quality_score']:.2f}"
+    if gt_entry is not None and gt_entry.get("quality_score") is not None:
+        title_str += f", GT MOS = {float(gt_entry['quality_score']):.2f}"
     title_str += ")"
     axes[0].set_title(title_str, fontweight="bold", fontsize=10.5)
     axes[0].grid(True, alpha=0.25)
@@ -440,7 +479,7 @@ def run_sqa_pipeline(
         payload["live_wavlm_lora_asp_mos"] = round(lora_mos, 4)
     if gt_entry is not None:
         payload["ground_truth"] = {
-            "quality_score": gt_entry["quality_score"],
+            "quality_score": gt_entry.get("quality_score"),
             "faults": gt_entry["faults"],
         }
     return summary_md, fig, json.dumps(payload, indent=2, ensure_ascii=False)
@@ -455,6 +494,19 @@ def build_gradio_interface():
     if audio_dir.exists():
         for name in curated:
             p = audio_dir / name
+            if p.exists():
+                sample_files.append(str(p))
+
+    bundled_dir = ROOT / "samples"
+    bundled_curated = [
+        "vi_test_v1_000001.wav",
+        "vi_test_v1_000000.wav",
+        "vi_test_v1_000002.wav",
+        "vi_test_v1_000010.wav",
+    ]
+    if bundled_dir.exists():
+        for name in bundled_curated:
+            p = bundled_dir / name
             if p.exists():
                 sample_files.append(str(p))
 
@@ -484,7 +536,7 @@ def build_gradio_interface():
                     gr.Examples(
                         examples=[[s] for s in sample_files],
                         inputs=[audio_in],
-                        label="Showcase Vietnamese Clips (pt_00027: Distortion 88.4% IoU | pt_00229: Clean MOS 4.64 | pt_00014: Noise | pt_00413: Pause)",
+                        label="Showcase Vietnamese Clips (pt_00027: Distortion 88.4% IoU | pt_00229: Clean MOS 4.64 | vi_test_v1_*: Bundled Dev Clips)",
                     )
 
             with gr.Column(scale=2):
